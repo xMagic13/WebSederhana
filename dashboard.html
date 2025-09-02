@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard</title>
+  <style>
+    body{display:flex;flex-direction:column;justify-content:center;align-items:center;
+      height:100vh;font-family:Arial, sans-serif;background:#f0f0f0;}
+    h1{color:#333;}
+    .btn{margin:6px;padding:10px 20px;border:none;border-radius:8px;cursor:pointer;font-size:14px;}
+    .logout{background:#a0a0a0;color:#fff;}
+    .delete{background:#e74c3c;color:#fff;}
+    .edit{background:#3498db;color:#fff;}
+    .users{background:#2ecc71;color:#fff;}
+
+    /* modal */
+    .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+      background:rgba(0,0,0,0.5);justify-content:center;align-items:center;}
+    .modal-content{background:#fff;padding:20px;border-radius:10px;min-width:300px;}
+    .modal-content input{margin:5px 0;padding:8px;width:100%;}
+  </style>
+</head>
+<body>
+  <h1 id="welcome"></h1>
+  <p id="roleInfo"></p>
+
+  <button class="btn logout" onclick="logout()">Logout</button>
+  <button class="btn edit" onclick="openModal()">Edit Akun</button>
+  <button class="btn users" id="btnUsers" onclick="openUsers()">Daftar User</button>
+  <button class="btn delete" id="btnDelete" onclick="deleteAccount()">Hapus Akun Saya</button>
+
+  <!-- Modal Edit -->
+  <div class="modal" id="editModal">
+    <div class="modal-content">
+      <h3>Edit Akun</h3>
+      <input type="text" id="newUsername" placeholder="Username baru">
+      <input type="password" id="newPassword" placeholder="Password baru">
+      <button class="btn edit" onclick="saveEdit()">Simpan</button>
+      <button class="btn logout" onclick="closeModal()">Batal</button>
+    </div>
+  </div>
+
+  <!-- Modal User List (Admin only) -->
+  <div class="modal" id="userModal">
+    <div class="modal-content">
+      <h3>Daftar User</h3>
+      <ul id="userList"></ul>
+      <button class="btn logout" onclick="closeUsers()">Tutup</button>
+    </div>
+  </div>
+
+<script>
+  const user = localStorage.getItem("loggedInUser");
+  const role = localStorage.getItem("loggedInRole");
+
+  if(!user){
+    window.location.href = "login.html";
+  } else {
+    document.getElementById("welcome").innerText = "Halo, " + user + " 👋";
+    document.getElementById("roleInfo").innerText = "Role: " + role.toUpperCase();
+
+    if(role !== "admin"){
+      document.getElementById("btnUsers").style.display = "none";
+    }
+  }
+
+  function logout(){
+    localStorage.removeItem("loggedInUser");
+    localStorage.removeItem("loggedInRole");
+    window.location.href = "login.html";
+  }
+
+  // EDIT akun
+  function openModal(){ document.getElementById("editModal").style.display="flex"; }
+  function closeModal(){ document.getElementById("editModal").style.display="none"; }
+
+  function saveEdit(){
+    const newUsername = document.getElementById("newUsername").value.trim();
+    const newPassword = document.getElementById("newPassword").value.trim();
+
+    let users = JSON.parse(localStorage.getItem("users")) || [];
+    let idx = users.findIndex(u => u.username === user);
+
+    if(idx !== -1){
+      if(newUsername) users[idx].username = newUsername;
+      if(newPassword) users[idx].password = newPassword;
+
+      localStorage.setItem("users", JSON.stringify(users));
+      localStorage.setItem("loggedInUser", users[idx].username);
+      alert("Akun berhasil diupdate!");
+      window.location.reload();
+    }
+  }
+
+  // DELETE akun (self-delete)
+  function deleteAccount(){
+    if(confirm("Yakin mau hapus akun ini?")){
+      let users = JSON.parse(localStorage.getItem("users")) || [];
+      users = users.filter(u => u.username !== user);
+      localStorage.setItem("users", JSON.stringify(users));
+
+      localStorage.removeItem("loggedInUser");
+      localStorage.removeItem("loggedInRole");
+
+      alert("Akunmu sudah dihapus!");
+      window.location.href = "register.html";
+    }
+  }
+
+  // ADMIN lihat semua user
+  function openUsers(){
+    document.getElementById("userModal").style.display="flex";
+    const userList = document.getElementById("userList");
+    userList.innerHTML = "";
+
+    let users = JSON.parse(localStorage.getItem("users")) || [];
+    users.forEach(u => {
+      const li = document.createElement("li");
+      li.textContent = `${u.username} (${u.role}) `;
+
+      if(u.username !== user){
+        const btn = document.createElement("button");
+        btn.textContent = "Hapus";
+        btn.style.marginLeft = "10px";
+        btn.onclick = () => deleteOther(u.username);
+        li.appendChild(btn);
+      }
+      userList.appendChild(li);
+    });
+  }
+
+  function closeUsers(){ document.getElementById("userModal").style.display="none"; }
+
+  function deleteOther(username){
+    if(confirm("Yakin mau hapus user: " + username + "?")){
+      let users = JSON.parse(localStorage.getItem("users")) || [];
+      users = users.filter(u => u.username !== username);
+      localStorage.setItem("users", JSON.stringify(users));
+      alert("User " + username + " dihapus!");
+      openUsers();
+    }
+  }
+</script>
+</body>
+</html>
